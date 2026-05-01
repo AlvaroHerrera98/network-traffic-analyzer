@@ -22,9 +22,16 @@ Python CLI tool for analyzing PCAP files and detecting suspicious network activi
 - Python 3.x
 - pyshark
 
-## Install dependencies
+## Installation
 
 pip install pyshark
+
+## Future Improvements
+
+- Integration with SIEM tools (Splunk / ELK)
+- Real-time packet capture analysis
+- GeoIP enrichment for external IPs
+- Alerting system
 
 ## Usage
 
