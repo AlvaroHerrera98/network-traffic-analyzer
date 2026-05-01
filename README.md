@@ -11,6 +11,21 @@ Python CLI tool for analyzing PCAP files and detecting suspicious network activi
 - Risk scoring per IP
 - CSV report export
 
+## Example Output
+
+- Top Talkers
+- External suspicious IPs
+- Risk score classification (LOW / MEDIUM / HIGH)
+
+## Requirements
+
+- Python 3.x
+- pyshark
+
+## Install dependencies
+
+pip install pyshark
+
 ## Usage
 
 ```bash
