@@ -105,7 +105,7 @@ def detectar_rafagas_sospechosas(tiempos_por_ip):
 
                 ips_sospechosas_tiempo[ip].append(diferencia.total_seconds())
 
-                print("🚨 POSIBLE RAFAGA SOSPECHOSA:", ip, "-", diferencia.total_seconds(), "segundos")
+                print(f"🚨 Rafaga detectada en {ip} ({diferencia.total_seconds()}s)")
 
     return ips_sospechosas_tiempo
 
