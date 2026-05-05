@@ -29,17 +29,6 @@ def obtener_argumento():
 
     return parser.parse_args()
 
-args = obtener_argumento()
-archivo_pcap = args.archivo
-archivo_salida = args.output
-top_n = args.top
-
-
-
-if not os.path.exists(archivo_pcap):
-    print("❌ Archivo no encontrado:", archivo_pcap)
-    
-
 def procesar_pcap(archivo_pcap):
     cap = pyshark.FileCapture(archivo_pcap)
 
@@ -83,11 +72,6 @@ def procesar_pcap(archivo_pcap):
 
     return conteo, tiempos_por_ip
 
-conteo, tiempos_por_ip = procesar_pcap(archivo_pcap)
-
-for ip, tiempos in tiempos_por_ip.items():
-    print(ip, "->", len(tiempos), "eventos")
-
 def detectar_rafagas_sospechosas(tiempos_por_ip):
     ips_sospechosas_tiempo = {}
 
@@ -108,11 +92,7 @@ def detectar_rafagas_sospechosas(tiempos_por_ip):
                 print(f"🚨 Rafaga detectada en {ip} ({diferencia.total_seconds()}s)")
 
     return ips_sospechosas_tiempo
-
-ips_sospechosas_tiempo = detectar_rafagas_sospechosas(tiempos_por_ip)
-                
-ips_sospechosas = {}
-
+         
 def calcular_risk_score(conteo, ips_sospechosas_tiempo):
     risk_score = {}
 
@@ -141,8 +121,6 @@ def calcular_risk_score(conteo, ips_sospechosas_tiempo):
 
     return risk_score
 
-risk_score = calcular_risk_score(conteo, ips_sospechosas_tiempo)
-
 def exportar_csv(risk_score, conteo, archivo_salida):
     with open(archivo_salida, "w") as f:
         f.write("IP, Score, Nivel, Eventos\n")
@@ -162,69 +140,76 @@ def exportar_csv(risk_score, conteo, archivo_salida):
     
     print(f"📄 Reporte guardado en {archivo_salida}")
 
+def mostrar_top_talkers(conteo, top_n):
+    print("\nTop Talkers:")
 
-#    if tipo == "EXTERNA":
-#    
-#        if cantidad >= 10:
-#            print("🚨 ALERTA ALTA:", ip, "-", cantidad)
-#            ips_sospechosas[ip] = cantidad
-#
-#        elif cantidad >= 5:
-#            print("⚠️ ALERTA MEDIA:", ip, "-", cantidad)
-#            ips_sospechosas[ip] = cantidad
-#
-#        else:
-#            print("🟢 EXTERNA NORMAL:", ip, "-", cantidad)
+    top_talkers = sorted(conteo.items(), key=lambda item: item[1], reverse=True)
 
-print("\n📊 Conteo por IP:")
-for ip, cantidad in conteo.items():
-    print(ip, "->", cantidad)
+    for ip, cantidad in top_talkers[:top_n]:
+        print(ip, "->", cantidad, "paquetes")
 
-print("\n⏱️ Eventos por IP:")
-for ip, tiempos in tiempos_por_ip.items():
-    print(ip, "->", len(tiempos), "eventos")
+def mostrar_top_externos(conteo):
+    print("\nTop Talkers EXTERNOS:")
 
-print("\nResumen de IPs sospechosas:")
-print(ips_sospechosas)
+    externos = []
 
-print("\nResumen de ráfagas sospechosas:")
+    for ip, cant in conteo.items():
+        if not ip.startswith("192.168.") and not ip.startswith("10."):
+            externos.append((ip, cant))
 
-for ip, rafagas in ips_sospechosas_tiempo.items():
-    print(ip, "->", rafagas)
+    top_externos = sorted(externos, key=lambda item: item[1], reverse=True)
 
-print("\nTop Talkers:")
+    for ip, cantidad in top_externos:
+        print(ip, "->", cantidad, "paquetes")
 
-top_talkers = sorted(conteo.items(), key=lambda item: item[1], reverse=True)
+def mostrar_risk_score(risk_score):
+    print("\nRisk Score por IP:")
 
-for ip, cantidad in top_talkers[:top_n]:
-    print(ip, "->", cantidad, "paquetes")
+    for ip, score in risk_score.items():
+        if score >= 8:
+            nivel = "🔴 ALTO"
+        elif score >= 5:
+            nivel = "🟠 MEDIO"
+        else:
+            nivel = "🟢 BAJO"
 
-print("\nTop Talkers EXTERNOS:")
+        print(ip, "->", score, "|", nivel)
 
-externos = []
+def main():
+    args = obtener_argumento()
+    archivo_pcap = args.archivo
+    archivo_salida = args.output
+    top_n = args.top
 
-for ip, cant in conteo.items():
-    if not ip.startswith("192.168.") and not ip.startswith("10."):
-        externos.append((ip, cant))
+    if not os.path.exists(archivo_pcap):
+        print("❌ Archivo no encontrado:", archivo_pcap)
+        return
 
-top_externos = sorted(externos, key=lambda item: item[1], reverse=True)
+    conteo, tiempos_por_ip = procesar_pcap(archivo_pcap)
 
-for ip, cantidad in top_externos:
-    print(ip, "->", cantidad, "paquetes")
+    print("\n📊 Conteo por IP:")
+    for ip, cantidad in conteo.items():
+        print(ip, "->", cantidad)
 
+    print("\n⏱️ Eventos por IP:")
+    for ip, tiempos in tiempos_por_ip.items():
+        print(ip, "->", len(tiempos), "eventos")
 
-print("\nRisk Score por IP:")
+    ips_sospechosas_tiempo = detectar_rafagas_sospechosas(tiempos_por_ip)
 
-for ip, score in risk_score.items():
-    if score >= 8:
-        nivel = "🔴 ALTO"
-    elif score >= 5:
-        nivel = "🟠 MEDIO"
-    else:
-        nivel = "🟢 BAJO"
+    print("\nResumen de ráfagas sospechosas:")
+    for ip, rafagas in ips_sospechosas_tiempo.items():
+        print(ip, "->", rafagas)
 
-    print(ip, "->", score, "|", nivel)
+    risk_score = calcular_risk_score(conteo, ips_sospechosas_tiempo)
 
-exportar_csv(risk_score, conteo, archivo_salida)
+    mostrar_top_talkers(conteo, top_n)
+    mostrar_top_externos(conteo)
+    mostrar_risk_score(risk_score)
 
-print("\n✅ Análisis completado\n")
+    exportar_csv(risk_score, conteo, archivo_salida)
+
+    print("\n✅ Análisis completado\n")
+
+if __name__ == "__main__":
+    main()
