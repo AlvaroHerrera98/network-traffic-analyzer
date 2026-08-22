@@ -4,3 +4,8 @@ __pycache__/
 *.cap
 *.pcap
 *.csv
+
+# Local Codex and Obsidian workspace configuration
+AGENTS.md
+AI/
+.obsidian/
